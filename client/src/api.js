@@ -1,12 +1,16 @@
 import axios from "axios";
 
+const rawBase = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const normalizedBase = rawBase.replace(/\/+$/, "");
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
+  baseURL: normalizedBase,
   timeout: 90000, // AI calls can take a while
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("vivaquo_token") || localStorage.getItem("token");
+  const token =
+    localStorage.getItem("vivaquo_token") || localStorage.getItem("token");
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -15,12 +19,13 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    const isLoginCall = /^\/auth\/(?!me)/.test(err.config?.url || "");
+    const isLoginCall = /^\/(api\/)?auth\/(?!me)/.test(err.config?.url || "");
     if (err.response?.status === 401 && !isLoginCall) {
       localStorage.removeItem("vivaquo_token");
       localStorage.removeItem("token");
       localStorage.removeItem("vivaquo_user");
-      window.location.replace("/login");
+      const appBase = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+      window.location.replace(`${appBase}/login`);
     }
     return Promise.reject(err);
   },
